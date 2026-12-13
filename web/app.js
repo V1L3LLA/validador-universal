@@ -170,6 +170,7 @@ async function select(id) {
 
 function setCurrent(opt, animate = false) {
   current = opt;
+  app.classList.add("has-selected-validator");
   lastInvalidValue = null;
   correctControlButton.hidden = true;
   correctionResult.hidden = true;
