@@ -77,6 +77,55 @@
       </details>
     </section>
 
+    <aside id="error-guide" aria-labelledby="error-guide-title">
+      <header class="error-guide-head">
+        <span class="error-guide-mark" aria-hidden="true">∑</span>
+        <div>
+          <h2 id="error-guide-title">Detección de errores</h2>
+          <p>Guía rápida de los controles</p>
+        </div>
+      </header>
+      <div class="error-table-wrap">
+        <table class="error-table">
+          <thead>
+            <tr>
+              <th scope="col">Sistema</th>
+              <th scope="col">Control</th>
+              <th scope="col">Qué detecta y límites</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">DNI/NIE</th>
+              <td>Módulo 23</td>
+              <td>Detecta cambios simples. Varios cambios pueden conservar el mismo resto.</td>
+            </tr>
+            <tr>
+              <th scope="row">ISBN-10</th>
+              <td>Módulo 11<br>Pesos 10–1</td>
+              <td>Detecta errores simples y transposiciones contiguas de dígitos distintos. Varios errores pueden compensarse.</td>
+            </tr>
+            <tr>
+              <th scope="row">ISBN-13 / EAN-13</th>
+              <td>Módulo 10<br>Pesos 1 y 3</td>
+              <td>Detecta cambios simples. Puede no detectar algunas transposiciones, como dígitos que difieren en 5.</td>
+            </tr>
+            <tr>
+              <th scope="row">IBAN español</th>
+              <td>Módulo 97</td>
+              <td>Detecta cambios de un dígito y transposiciones contiguas de dígitos distintos. No confirma que la cuenta exista.</td>
+            </tr>
+            <tr>
+              <th scope="row">Tarjeta<br>(Luhn)</th>
+              <td>Módulo 10</td>
+              <td>Detecta cambios simples y la mayoría de transposiciones contiguas; puede pasar por alto 09 ↔ 90.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="error-guide-note">Un control correcto solo indica que se supera la comprobación matemática; no demuestra que el documento, código, cuenta o tarjeta exista.</p>
+    </aside>
+
     <p class="privacy-note">
       Privacidad: los datos introducidos no se almacenan ni se usan para ningún fin más allá de su verificación.
     </p>
