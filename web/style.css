@@ -710,14 +710,54 @@ body {
   margin-top: .65rem;
   padding: .85rem 1rem;
   border: 1px solid #dce5f2;
-  border-left: 4px solid #19a878;
+  border-left: 4px solid #4778f5;
   border-radius: 12px;
   background: #fff;
   color: #283b5b;
   font-size: .84rem;
-  font-weight: 700;
   line-height: 1.65;
+}
+.experiment-summary {
+  font-weight: 750;
   white-space: pre-line;
+}
+.missed-examples {
+  margin-top: .8rem;
+}
+.missed-examples h3 {
+  margin-bottom: .45rem;
+  color: #a32335;
+  font-size: .87rem;
+}
+.missed-example-list {
+  display: grid;
+  gap: .45rem;
+  list-style: none;
+}
+.missed-example {
+  padding: .65rem .75rem;
+  border: 1px solid #efc7cd;
+  border-left: 4px solid #d54455;
+  border-radius: 10px;
+  background: #fff4f5;
+  color: #6f2934;
+  overflow-wrap: anywhere;
+}
+.missed-example p { margin-top: .25rem; }
+.missed-example code {
+  color: #932a39;
+  font-size: .79rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.experiment-no-misses {
+  margin-top: .75rem;
+  padding: .65rem .75rem;
+  border: 1px solid #dce5f2;
+  border-radius: 10px;
+  background: #f3f6fb;
+  color: #45556d;
+  font-size: .8rem;
 }
 .experiment-explanation {
   margin-top: .65rem;

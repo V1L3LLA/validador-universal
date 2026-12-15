@@ -476,24 +476,67 @@ async function runExperiment() {
     experimentStatus.textContent = `Probando ${option.label} con ${errorLabel}…`;
 
     let detected = 0, completed = 0;
+    const missedExamples = [];
     while (completed < trials) {
       const validCode = makeSyntheticCode(type);
       const corrupted = corruptCode(validCode, type, errorType);
       if (corrupted === null) continue;
       const stillValid = Number(cValidate(type, corrupted)) === 1;
-      if (!stillValid) detected++;
+      if (!stillValid) {
+        detected++;
+      } else if (missedExamples.length < 3) {
+        missedExamples.push({ original: validCode, altered: corrupted });
+      }
       completed++;
     }
 
     const missed = trials - detected;
     const percentage = (detected * 100 / trials).toFixed(1);
-    experimentResult.textContent = [
+    const summary = document.createElement("p");
+    summary.className = "experiment-summary";
+    summary.textContent = [
       `Formato probado: ${option.label}.`,
       `Error introducido: ${errorLabel}.`,
       `Pruebas realizadas: ${trials}.`,
       `Errores detectados: ${detected} de ${trials} (${percentage} %).`,
       `Errores no detectados: ${missed} de ${trials}.`
     ].join("\n");
+    experimentResult.replaceChildren(summary);
+    if (missedExamples.length) {
+      const missedSection = document.createElement("section");
+      missedSection.className = "missed-examples";
+      const missedTitle = document.createElement("h3");
+      missedTitle.textContent = `Ejemplos no detectados (${missedExamples.length}${missed > missedExamples.length ? "; se muestran como máximo 3" : ""})`;
+      const missedList = document.createElement("ul");
+      missedList.className = "missed-example-list";
+
+      missedExamples.forEach((example, index) => {
+        const item = document.createElement("li");
+        item.className = "missed-example";
+        const title = document.createElement("strong");
+        title.textContent = `Ejemplo ${index + 1}`;
+        const original = document.createElement("p");
+        original.append("Código válido: ");
+        const originalCode = document.createElement("code");
+        originalCode.textContent = example.original;
+        original.append(originalCode);
+        const altered = document.createElement("p");
+        altered.append("Con el error introducido: ");
+        const alteredCode = document.createElement("code");
+        alteredCode.textContent = example.altered;
+        altered.append(alteredCode);
+        item.append(title, original, altered);
+        missedList.append(item);
+      });
+
+      missedSection.append(missedTitle, missedList);
+      experimentResult.append(missedSection);
+    } else {
+      const noMisses = document.createElement("p");
+      noMisses.className = "experiment-no-misses";
+      noMisses.textContent = "En esta muestra no hubo errores sin detectar. Esto no demuestra que sea imposible que ocurra.";
+      experimentResult.append(noMisses);
+    }
     experimentResult.hidden = false;
     const explanations = {
       dni: "DNI/NIE: se comprueba que la letra corresponda al resto módulo 23. Esto detecta cambios simples, pero no demuestra que el número esté asignado; varios cambios pueden conservar el mismo resto.",
@@ -505,7 +548,7 @@ async function runExperiment() {
     };
     experimentExplanation.textContent = explanations[type];
     experimentExplanation.hidden = false;
-    experimentStatus.textContent = "Experimento terminado. Los porcentajes describen solo estas pruebas aleatorias.";
+    experimentStatus.textContent = "Experimento terminado. El porcentaje y los ejemplos describen solo esta muestra aleatoria.";
   } catch (error) {
     console.error("Error en el modo experimento:", error);
     experimentStatus.textContent = error.message || "No se pudo completar el experimento.";

@@ -17,7 +17,7 @@ La aplicación valida DNI/NIE, ISBN-10, ISBN-13, EAN-13, IBAN español y número
 
 Cuando el formato es correcto pero el control no coincide, permite recalcular únicamente el dígito o la letra de control. La corrección presupone que el resto de los datos es correcto; no verifica que el documento o la cuenta exista.
 
-Incluye una sección «¿Cómo funciona?» específica para el formato seleccionado, ejemplos de prueba automáticos para el validador seleccionado y un modo experimento. Los ejemplos muestran el código probado, el resultado esperado y si la comprobación se ha superado. En el modo experimento se elige el formato, el tipo de error (cambio de un dígito o intercambio de dígitos contiguos) y el número de pruebas. La aplicación genera códigos sintéticos y calcula cuántos errores detectó y qué porcentaje representan, sin mostrar los valores generados. Los resultados dependen de los errores simulados y no representan todos los casos posibles.
+Incluye una sección «¿Cómo funciona?» específica para el formato seleccionado, ejemplos de prueba automáticos para el validador seleccionado y un modo experimento. Los ejemplos muestran el código probado, el resultado esperado y si la comprobación se ha superado. En el modo experimento se elige el formato, el tipo de error (cambio de un dígito o intercambio de dígitos contiguos) y el número de pruebas. La aplicación calcula el porcentaje de errores detectados y muestra hasta tres ejemplos de los que pasaron inadvertidos, si los encuentra. Los resultados describen solo la muestra aleatoria y no representan todos los casos posibles.
 
 ## Tecnologías
 
