@@ -1,10 +1,10 @@
 "use strict";
 
 const OPTIONS = [
-  { id: "dni",    label: "DNI/NIE",       color: "#0a7cff", tag: "ID",  hint: "8 dígitos + letra (DNI) o X/Y/Z + 7 dígitos + letra (NIE).", placeholder: "12345678Z" },
+  { id: "dni",    label: "DNI/NIE",       color: "#0a7cff", tag: "ID",  hint: "8 dígitos + letra (DNI) o X/Y/Z + 7 dígitos + letra (NIE). Se admiten espacios y guiones.", placeholder: "12345678Z" },
   { id: "isbn10", label: "ISBN-10",       color: "#9b59d0", tag: "10",  hint: "10 caracteres; el último puede ser X.",                      placeholder: "0306406152" },
-  { id: "isbn13", label: "ISBN-13",       color: "#ff9500", tag: "13",  hint: "13 dígitos, empieza por 978 o 979.",                          placeholder: "9780306406157" },
-  { id: "ean13",  label: "EAN-13",        color: "#22b573", tag: "EAN", hint: "13 dígitos de código de barras.",                             placeholder: "4006381333931" },
+  { id: "isbn13", label: "ISBN-13",       color: "#ff9500", tag: "13",  hint: "13 dígitos, empieza por 978 o 979. Se admiten espacios y guiones.", placeholder: "9780306406157" },
+  { id: "ean13",  label: "EAN-13",        color: "#22b573", tag: "EAN", hint: "13 dígitos de código de barras. Se admiten espacios y guiones.",  placeholder: "4006381333931" },
   { id: "iban",   label: "IBAN español",  color: "#e5484d", tag: "ES",  hint: "ES + 22 dígitos. Se admiten espacios.",                       placeholder: "ES91 2100 0418 4502 0005 1332" },
   { id: "luhn",   label: "Tarjeta (Luhn)", color: "#f5c400", tag: "💳", hint: "Número de tarjeta, 12 a 19 dígitos.",                         placeholder: "4539 1488 0343 6467" },
 ];
@@ -286,10 +286,10 @@ async function runValidator(type, value) {
 function hasCorrectableControlFormat(type, value) {
   const clean = value.replace(/[\s-]/g, "").toUpperCase();
   switch (type) {
-    case "dni": return /^\d{8}[A-Z]$/i.test(value) || /^[XYZ]\d{7}[A-Z]$/i.test(value);
+    case "dni": return /^\d{8}[A-Z]$/.test(clean) || /^[XYZ]\d{7}[A-Z]$/.test(clean);
     case "isbn10": return /^\d{9}[\dX]$/.test(clean);
-    case "isbn13": return /^(978|979)\d{10}$/.test(value);
-    case "ean13": return /^\d{13}$/.test(value);
+    case "isbn13": return /^(978|979)\d{10}$/.test(clean);
+    case "ean13": return /^\d{13}$/.test(clean);
     case "iban": return /^ES\d{22}$/.test(clean);
     case "luhn": return /^\d{12,19}$/.test(clean);
     default: return false;
@@ -533,10 +533,10 @@ function explainCalculation(type, value, valid, calculating = false, calculatedC
     }
 
     let number, entered;
-    if (/^\d{8}[A-Z]$/i.test(value)) {
+    if (/^\d{8}[A-Z]$/.test(clean)) {
       number = Number(clean.slice(0, 8));
       entered = clean[8];
-    } else if (/^[XYZ]\d{7}[A-Z]$/i.test(value)) {
+    } else if (/^[XYZ]\d{7}[A-Z]$/.test(clean)) {
       number = Number(({ X: "0", Y: "1", Z: "2" })[clean[0]] + clean.slice(1, 8));
       entered = clean[8];
     } else {
@@ -555,7 +555,7 @@ function explainCalculation(type, value, valid, calculating = false, calculatedC
 
   if (calculating) {
     if (type === "ean13" || type === "isbn13") {
-      if (!/^\d{12}$/.test(clean)) return invalidFormat("12 dígitos, sin espacios ni guiones");
+      if (!/^\d{12}$/.test(clean)) return invalidFormat("12 dígitos");
       if (type === "isbn13" && !/^(978|979)/.test(clean))
         return invalidFormat("12 dígitos y comenzar por 978 o 979");
       const products = [...clean].map((digit, i) => `${digit}×${i % 2 === 0 ? 1 : 3}`);
@@ -613,7 +613,7 @@ function explainCalculation(type, value, valid, calculating = false, calculatedC
   }
 
   if (type === "ean13" || type === "isbn13") {
-    if (!/^\d{13}$/.test(value)) return invalidFormat("13 dígitos, sin espacios ni guiones");
+    if (!/^\d{13}$/.test(clean)) return invalidFormat("13 dígitos");
     if (type === "isbn13" && !/^(978|979)/.test(clean))
       return invalidFormat("13 dígitos y comenzar por 978 o 979");
     const sum = [...clean.slice(0, 12)].reduce((total, digit, i) =>

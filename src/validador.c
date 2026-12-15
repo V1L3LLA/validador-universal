@@ -1,5 +1,4 @@
 #include <string.h>
-#include <stdio.h>
 #include <ctype.h>
 #include <emscripten.h>
 
@@ -23,16 +22,18 @@ static int normalizar(const char *valor, char *limpia, int capacidad)
 // Validador de EAN-13
 int ean13_valido(const char *valor)
 {
+    char limpio[100];
     int ean13[12], eandef = 0;
+    int longitud = normalizar(valor, limpio, sizeof(limpio));
 
-    if (strlen(valor) != 13) return 0;
+    if (longitud != 13) return 0;
     
     for (int i = 0; i < 12; i++)
     {
-        if (!isdigit((unsigned char) valor[i])) return 0;
-        ean13[i] = valor[i] - '0'; 
+        if (!isdigit((unsigned char) limpio[i])) return 0;
+        ean13[i] = limpio[i] - '0'; 
     }
-    if (!isdigit((unsigned char) valor[12])) return 0;
+    if (!isdigit((unsigned char) limpio[12])) return 0;
     for (int k = 0; k < 12; k++)
     {
         if (k%2 == 0)
@@ -47,31 +48,33 @@ int ean13_valido(const char *valor)
 
     eandef=(10 - (eandef % 10)) % 10;
 
-    return eandef == valor[12] - '0';
+    return eandef == limpio[12] - '0';
 }
 
 // Validador de ISBN-13 (prefijos 978 o 979).
 int isbn13_valido(const char *valor)
 {
+    char limpio[100];
     int digitos[12], suma = 0;
+    int longitud = normalizar(valor, limpio, sizeof(limpio));
 
-    if (strlen(valor) != 13) return 0;
-    if (strncmp(valor, "978", 3) != 0 && strncmp(valor, "979", 3) != 0)
+    if (longitud != 13) return 0;
+    if (strncmp(limpio, "978", 3) != 0 && strncmp(limpio, "979", 3) != 0)
         return 0;
 
     for (int i = 0; i < 13; i++)
     {
-        if (!isdigit((unsigned char) valor[i])) return 0;
+        if (!isdigit((unsigned char) limpio[i])) return 0;
     }
 
     for (int i = 0; i < 12; i++)
     {
-        digitos[i] = valor[i] - '0';
+        digitos[i] = limpio[i] - '0';
         suma += digitos[i] * (i % 2 == 0 ? 1 : 3);
     }
 
     int digito_control = (10 - (suma % 10)) % 10;
-    return digito_control == valor[12] - '0';
+    return digito_control == limpio[12] - '0';
 }
 
 // Validador de ISBN-10 (el dígito de control también puede ser X).
@@ -101,47 +104,42 @@ int isbn10_valido(const char *valor)
 }
 
 // Validador DNI
-int dni_valido(const char *valor){
-    int dni, resto;
-    char letra;
-    char letras[] = "TRWAGMYFPDXBNJZSQVHLCKE";
+int dni_valido(const char *valor)
+{
+    char limpio[100];
+    const char letras[] = "TRWAGMYFPDXBNJZSQVHLCKE";
+    int longitud = normalizar(valor, limpio, sizeof(limpio));
+    if (longitud != 9) return 0;
 
-    if (strlen(valor) != 9 || sscanf(valor, "%8d%c", &dni, &letra) != 2)
-        return 0;
+    int dni = 0;
     for (int i = 0; i < 8; i++)
     {
-        if (!isdigit((unsigned char) valor[i])) return 0;
+        if (!isdigit((unsigned char) limpio[i])) return 0;
+        dni = dni * 10 + (limpio[i] - '0');
     }
 
-    resto = dni % 23;
-    if (letra == letras[resto] || letra == letras[resto] + 32) 
-    {
-        return 1;                            
-    }
-    else {
-        return 0;                            
-    }
+    return limpio[8] == letras[dni % 23];
 }
 
 // Validador NIE: X/Y/Z + 7 dígitos + letra de control.
 int nie_valido(const char *valor)
 {
+    char limpio[100];
     const char letras[] = "TRWAGMYFPDXBNJZSQVHLCKE";
-    if (strlen(valor) != 9) return 0;
+    int longitud = normalizar(valor, limpio, sizeof(limpio));
+    if (longitud != 9) return 0;
 
-    char prefijo = (char) toupper((unsigned char) valor[0]);
+    char prefijo = limpio[0];
     if (prefijo < 'X' || prefijo > 'Z') return 0;
 
     int numero = prefijo - 'X';
     for (int i = 1; i <= 7; i++)
     {
-        if (!isdigit((unsigned char) valor[i])) return 0;
-        numero = numero * 10 + (valor[i] - '0');
+        if (!isdigit((unsigned char) limpio[i])) return 0;
+        numero = numero * 10 + (limpio[i] - '0');
     }
 
-    char letra = (char) toupper((unsigned char) valor[8]);
-    if (!isalpha((unsigned char) letra)) return 0;
-    return letra == letras[numero % 23];
+    return limpio[8] == letras[numero % 23];
 }
 
 // Calcula la letra de un DNI (8 dígitos) o NIE (X/Y/Z + 7 dígitos).
