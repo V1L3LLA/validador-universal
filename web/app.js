@@ -1,7 +1,7 @@
 "use strict";
 
 const OPTIONS = [
-  { id: "dni",    label: "DNI/NIE",       color: "#0a7cff", tag: "ID",  hint: "8 dígitos + letra (DNI) o X/Y/Z + 7 dígitos + letra (NIE). Se admiten espacios y guiones.", placeholder: "12345678Z" },
+  { id: "dni",    label: "DNI/NIE",       color: "#0a7cff", tag: "ID",  hint: "DNI: 8 cifras y una letra. NIE: X, Y o Z seguida de 7 cifras y una letra. Puedes separar los caracteres con espacios o guiones.", placeholder: "12345678Z" },
   { id: "isbn10", label: "ISBN-10",       color: "#9b59d0", tag: "10",  hint: "10 caracteres; el último puede ser X.",                      placeholder: "0306406152" },
   { id: "isbn13", label: "ISBN-13",       color: "#ff9500", tag: "13",  hint: "13 dígitos, empieza por 978 o 979. Se admiten espacios y guiones.", placeholder: "9780306406157" },
   { id: "ean13",  label: "EAN-13",        color: "#22b573", tag: "EAN", hint: "13 dígitos de código de barras. Se admiten espacios y guiones.",  placeholder: "4006381333931" },
@@ -25,6 +25,9 @@ const experimentCount = $("experiment-count");
 const experimentStatus = $("experiment-status");
 const experimentResult = $("experiment-result");
 const experimentExplanation = $("experiment-explanation");
+const selfTestButton = $("run-self-tests");
+const selfTestStatus = $("self-test-status");
+const selfTestResults = $("self-test-results");
 const howContent = $("how-content");
 
 const HOW_INFO = {
@@ -505,6 +508,136 @@ async function runExperiment() {
 }
 
 experimentButton.addEventListener("click", runExperiment);
+
+const AUTOMATED_TEST_CASES = [
+  {
+    name: "DNI",
+    type: "dni",
+    valid: "12-345-678-z",
+    invalid: "12-345-678-a",
+    payload: "12-345-678",
+    control: "Z",
+  },
+  {
+    name: "NIE",
+    type: "dni",
+    valid: "x-1234567-l",
+    invalid: "x-1234567-a",
+    payload: "x-1234567",
+    control: "L",
+  },
+  {
+    name: "ISBN-10",
+    type: "isbn10",
+    valid: "0-306-40615-2",
+    invalid: "0-306-40615-3",
+    payload: "0-306-40615",
+    control: "2",
+  },
+  {
+    name: "ISBN-13",
+    type: "isbn13",
+    valid: "978-0-306-40615-7",
+    invalid: "978-0-306-40615-8",
+    payload: "978-0-306-40615",
+    control: "7",
+  },
+  {
+    name: "EAN-13",
+    type: "ean13",
+    valid: "400-638 1333931",
+    invalid: "400-638 1333932",
+    payload: "400-638-133393",
+    control: "1",
+  },
+  {
+    name: "IBAN español",
+    type: "iban",
+    valid: "ES91 2100 0418 4502 0005 1332",
+    invalid: "ES90 2100 0418 4502 0005 1332",
+    payload: "ES 2100 0418 4502 0005 1332",
+    control: "91",
+  },
+  {
+    name: "Tarjeta (Luhn)",
+    type: "luhn",
+    valid: "4539 1488 0343 6467",
+    invalid: "4539 1488 0343 6466",
+    payload: "4539 1488 0343 646",
+    control: "7",
+  },
+];
+
+async function runAutomaticTests() {
+  selfTestButton.disabled = true;
+  selfTestStatus.textContent = "Cargando el validador…";
+  selfTestResults.replaceChildren();
+  selfTestResults.hidden = true;
+
+  try {
+    const ready = await Promise.race([
+      wasmReady.then(() => true),
+      wait(10000).then(() => false),
+    ]);
+    if (!ready || !window.Module || typeof window.Module.cwrap !== "function")
+      throw new Error("No se pudo cargar el módulo de validación.");
+
+    if (!cValidate) cValidate = window.Module.cwrap("validar", "number", ["string", "string"]);
+    if (!cCalculate) cCalculate = window.Module.cwrap("calcular_digito", "string", ["string", "string"]);
+
+    let passed = 0;
+    let total = 0;
+    for (const testCase of AUTOMATED_TEST_CASES) {
+      const checks = [
+        {
+          label: "Acepta un valor válido",
+          passed: Number(cValidate(testCase.type, testCase.valid)) === 1,
+        },
+        {
+          label: "Rechaza un control incorrecto",
+          passed: Number(cValidate(testCase.type, testCase.invalid)) === 0,
+        },
+      ];
+      const calculated = cCalculate(testCase.type, testCase.payload);
+      checks.push({
+        label: `Calcula el control ${testCase.control}`,
+        passed: calculated === testCase.control,
+      });
+
+      total += checks.length;
+      passed += checks.filter((check) => check.passed).length;
+
+      const item = document.createElement("li");
+      item.className = `self-test-case ${checks.every((check) => check.passed) ? "passed" : "failed"}`;
+      const heading = document.createElement("strong");
+      heading.textContent = testCase.name;
+      const count = document.createElement("span");
+      count.textContent = `${checks.filter((check) => check.passed).length}/${checks.length} correctas`;
+      const details = document.createElement("ul");
+      for (const check of checks) {
+        const detail = document.createElement("li");
+        detail.className = check.passed ? "passed" : "failed";
+        detail.textContent = `${check.passed ? "✓" : "✗"} ${check.label}`;
+        details.append(detail);
+      }
+      item.append(heading, count, details);
+      selfTestResults.append(item);
+    }
+
+    selfTestResults.hidden = false;
+    selfTestStatus.textContent = passed === total
+      ? `Pruebas terminadas: ${passed} de ${total} correctas.`
+      : `Pruebas terminadas: ${passed} de ${total} correctas; ${total - passed} han fallado.`;
+    selfTestStatus.classList.toggle("has-failures", passed !== total);
+  } catch (error) {
+    selfTestStatus.textContent = error.message || "No se pudieron ejecutar las pruebas.";
+    selfTestStatus.classList.add("has-failures");
+  } finally {
+    selfTestButton.disabled = false;
+  }
+}
+
+selfTestButton.addEventListener("click", runAutomaticTests);
 
 function explainCalculation(type, value, valid, calculating = false, calculatedControl = "") {
   const clean = value.replace(/[\s-]/g, "").toUpperCase();
