@@ -519,8 +519,8 @@ experimentButton.addEventListener("click", runExperiment);
 const AUTOMATED_TEST_CASES = {
   dni: [
     { name: "DNI válido", code: "12-345-678-Z", expected: true },
-    { name: "DNI con letra incorrecta", code: "12-345-678-A", expected: false },
-    { name: "NIE válido", code: "X-1234567-L", expected: true },
+    { name: "DNI con letra incorrecta", code: "12345678A", expected: false },
+    { name: "NIE válido", code: "X1234567L", expected: true },
     { name: "NIE con letra incorrecta", code: "X-1234567-A", expected: false },
   ],
   isbn10: [
@@ -578,14 +578,15 @@ async function runAutomaticTests() {
       const testPassed = actual === testCase.expected;
       if (testPassed) passed++;
       const item = document.createElement("li");
-      item.className = `self-test-case ${testPassed ? "passed" : "failed"}`;
+      const exampleValidity = testCase.expected ? "valid-example" : "invalid-example";
+      item.className = `self-test-case ${exampleValidity} ${testPassed ? "passed" : "failed"}`;
       const heading = document.createElement("strong");
       heading.textContent = testCase.name;
       const count = document.createElement("span");
       count.textContent = testPassed ? "Prueba superada" : "Prueba fallida";
       const codeLine = document.createElement("p");
       const codeLabel = document.createElement("span");
-      codeLabel.textContent = "Código probado: ";
+      codeLabel.textContent = `Código probado (${testCase.expected ? "se espera válido" : "se espera inválido"}): `;
       const code = document.createElement("code");
       code.textContent = testCase.code;
       codeLine.append(codeLabel, code);

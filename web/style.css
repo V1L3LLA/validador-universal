@@ -590,6 +590,7 @@ body {
   border-color: #dbe8e1;
   background: #f4fbf7;
 }
+.self-test-case.invalid-example,
 .self-test-case.failed {
   border-color: #f0cbd0;
   background: #fff6f7;
@@ -613,6 +614,11 @@ body {
   font-size: .76rem;
   font-weight: 750;
   overflow-wrap: anywhere;
+}
+.self-test-case.invalid-example code,
+.self-test-case.failed code {
+  color: #a32335;
+  background: #ffe8eb;
 }
 .info-panel {
   margin-top: .8rem;
