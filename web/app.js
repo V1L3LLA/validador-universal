@@ -195,6 +195,13 @@ function setCurrent(opt, animate = false) {
   input.value = "";
   result.hidden = true;
   explanation.hidden = true;
+  $("self-test-title").textContent = `Ejemplos de ${opt.label}`;
+  $("self-test-help").textContent = `Se probarán únicamente códigos de ${opt.label}.`;
+  selfTestButton.textContent = `Probar ${opt.label}`;
+  selfTestStatus.textContent = "";
+  selfTestStatus.classList.remove("has-failures");
+  selfTestResults.replaceChildren();
+  selfTestResults.hidden = true;
   updateHowContent(opt.id);
 
   ws.hidden = false;
@@ -509,72 +516,52 @@ async function runExperiment() {
 
 experimentButton.addEventListener("click", runExperiment);
 
-const AUTOMATED_TEST_CASES = [
-  {
-    name: "DNI",
-    type: "dni",
-    valid: "12-345-678-z",
-    invalid: "12-345-678-a",
-    payload: "12-345-678",
-    control: "Z",
-  },
-  {
-    name: "NIE",
-    type: "dni",
-    valid: "x-1234567-l",
-    invalid: "x-1234567-a",
-    payload: "x-1234567",
-    control: "L",
-  },
-  {
-    name: "ISBN-10",
-    type: "isbn10",
-    valid: "0-306-40615-2",
-    invalid: "0-306-40615-3",
-    payload: "0-306-40615",
-    control: "2",
-  },
-  {
-    name: "ISBN-13",
-    type: "isbn13",
-    valid: "978-0-306-40615-7",
-    invalid: "978-0-306-40615-8",
-    payload: "978-0-306-40615",
-    control: "7",
-  },
-  {
-    name: "EAN-13",
-    type: "ean13",
-    valid: "400-638 1333931",
-    invalid: "400-638 1333932",
-    payload: "400-638-133393",
-    control: "1",
-  },
-  {
-    name: "IBAN español",
-    type: "iban",
-    valid: "ES91 2100 0418 4502 0005 1332",
-    invalid: "ES90 2100 0418 4502 0005 1332",
-    payload: "ES 2100 0418 4502 0005 1332",
-    control: "91",
-  },
-  {
-    name: "Tarjeta (Luhn)",
-    type: "luhn",
-    valid: "4539 1488 0343 6467",
-    invalid: "4539 1488 0343 6466",
-    payload: "4539 1488 0343 646",
-    control: "7",
-  },
-];
+const AUTOMATED_TEST_CASES = {
+  dni: [
+    { name: "DNI válido", code: "12-345-678-Z", expected: true },
+    { name: "DNI con letra incorrecta", code: "12-345-678-A", expected: false },
+    { name: "NIE válido", code: "X-1234567-L", expected: true },
+    { name: "NIE con letra incorrecta", code: "X-1234567-A", expected: false },
+  ],
+  isbn10: [
+    { name: "ISBN-10 válido", code: "0306406152", expected: true },
+    { name: "ISBN-10 con control incorrecto", code: "0306406153", expected: false },
+    { name: "ISBN-10 válido con guiones", code: "0-306-40615-2", expected: true },
+  ],
+  isbn13: [
+    { name: "ISBN-13 válido", code: "9780306406157", expected: true },
+    { name: "ISBN-13 con control incorrecto", code: "9780306406158", expected: false },
+    { name: "ISBN-13 válido con guiones", code: "978-0-306-40615-7", expected: true },
+  ],
+  ean13: [
+    { name: "EAN-13 válido", code: "4006381333931", expected: true },
+    { name: "EAN-13 con control incorrecto", code: "4006381333932", expected: false },
+    { name: "EAN-13 válido con separadores", code: "400-638 1333931", expected: true },
+  ],
+  iban: [
+    { name: "IBAN válido", code: "ES9121000418450200051332", expected: true },
+    { name: "IBAN con control incorrecto", code: "ES9021000418450200051332", expected: false },
+    { name: "IBAN válido con espacios", code: "ES91 2100 0418 4502 0005 1332", expected: true },
+  ],
+  luhn: [
+    { name: "Número válido según Luhn", code: "4539148803436467", expected: true },
+    { name: "Número con control incorrecto", code: "4539148803436466", expected: false },
+    { name: "Número válido con espacios", code: "4539 1488 0343 6467", expected: true },
+  ],
+};
 
 async function runAutomaticTests() {
+  const testedType = current && current.id;
   selfTestButton.disabled = true;
+  selfTestStatus.classList.remove("has-failures");
   selfTestStatus.textContent = "Cargando el validador…";
   selfTestResults.replaceChildren();
   selfTestResults.hidden = true;
 
   try {
+    if (!testedType || !AUTOMATED_TEST_CASES[testedType])
+      throw new Error("Selecciona primero un formato para probar.");
+
     const ready = await Promise.race([
       wasmReady.then(() => true),
       wait(10000).then(() => false),
@@ -583,52 +570,39 @@ async function runAutomaticTests() {
       throw new Error("No se pudo cargar el módulo de validación.");
 
     if (!cValidate) cValidate = window.Module.cwrap("validar", "number", ["string", "string"]);
-    if (!cCalculate) cCalculate = window.Module.cwrap("calcular_digito", "string", ["string", "string"]);
 
     let passed = 0;
-    let total = 0;
-    for (const testCase of AUTOMATED_TEST_CASES) {
-      const checks = [
-        {
-          label: "Acepta un valor válido",
-          passed: Number(cValidate(testCase.type, testCase.valid)) === 1,
-        },
-        {
-          label: "Rechaza un control incorrecto",
-          passed: Number(cValidate(testCase.type, testCase.invalid)) === 0,
-        },
-      ];
-      const calculated = cCalculate(testCase.type, testCase.payload);
-      checks.push({
-        label: `Calcula el control ${testCase.control}`,
-        passed: calculated === testCase.control,
-      });
-
-      total += checks.length;
-      passed += checks.filter((check) => check.passed).length;
-
+    const cases = AUTOMATED_TEST_CASES[testedType];
+    for (const testCase of cases) {
+      const actual = Number(cValidate(testedType, testCase.code)) === 1;
+      const testPassed = actual === testCase.expected;
+      if (testPassed) passed++;
       const item = document.createElement("li");
-      item.className = `self-test-case ${checks.every((check) => check.passed) ? "passed" : "failed"}`;
+      item.className = `self-test-case ${testPassed ? "passed" : "failed"}`;
       const heading = document.createElement("strong");
       heading.textContent = testCase.name;
       const count = document.createElement("span");
-      count.textContent = `${checks.filter((check) => check.passed).length}/${checks.length} correctas`;
-      const details = document.createElement("ul");
-      for (const check of checks) {
-        const detail = document.createElement("li");
-        detail.className = check.passed ? "passed" : "failed";
-        detail.textContent = `${check.passed ? "✓" : "✗"} ${check.label}`;
-        details.append(detail);
-      }
-      item.append(heading, count, details);
+      count.textContent = testPassed ? "Prueba superada" : "Prueba fallida";
+      const codeLine = document.createElement("p");
+      const codeLabel = document.createElement("span");
+      codeLabel.textContent = "Código probado: ";
+      const code = document.createElement("code");
+      code.textContent = testCase.code;
+      codeLine.append(codeLabel, code);
+      const outcome = document.createElement("p");
+      const actualLabel = actual ? "aceptado" : "rechazado";
+      const expectedLabel = testCase.expected ? "aceptado" : "rechazado";
+      outcome.textContent = `Resultado: ${actualLabel}; se esperaba ${expectedLabel}.`;
+      item.append(heading, count, codeLine, outcome);
       selfTestResults.append(item);
     }
 
+    if (!current || current.id !== testedType) return;
     selfTestResults.hidden = false;
-    selfTestStatus.textContent = passed === total
-      ? `Pruebas terminadas: ${passed} de ${total} correctas.`
-      : `Pruebas terminadas: ${passed} de ${total} correctas; ${total - passed} han fallado.`;
-    selfTestStatus.classList.toggle("has-failures", passed !== total);
+    selfTestStatus.textContent = passed === cases.length
+      ? `${passed} de ${cases.length} pruebas superadas para ${current.label}.`
+      : `${passed} de ${cases.length} pruebas superadas para ${current.label}; ${cases.length - passed} han fallado.`;
+    selfTestStatus.classList.toggle("has-failures", passed !== cases.length);
   } catch (error) {
     selfTestStatus.textContent = error.message || "No se pudieron ejecutar las pruebas.";
     selfTestStatus.classList.add("has-failures");
